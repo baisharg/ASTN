@@ -1,6 +1,7 @@
 import type { MutationCtx } from '../_generated/server'
 import type { Doc, Id } from '../_generated/dataModel'
 import { syncOutboxOnStatusChange } from '../emails/outbox'
+import { sendApplicationToCrm } from '../externalCrm/applications'
 import { resolveApplicantContact } from './applicantContact'
 import type { FormField } from './formFields'
 
@@ -145,6 +146,7 @@ export async function maybeAutoAcceptFromNextEdition(
   await ctx.db.patch('opportunityApplications', promise._id, {
     nextEditionAcceptedIn: opportunity._id,
   })
+  await sendApplicationToCrm(ctx, application._id)
 
   const accepted = await ctx.db.get('opportunityApplications', application._id)
   if (accepted) {

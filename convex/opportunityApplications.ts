@@ -16,6 +16,7 @@ import type { MutationCtx } from './_generated/server'
 import type { Id } from './_generated/dataModel'
 import { syncOutboxOnStatusChange } from './emails/outbox'
 import { maybeAutoAcceptFromNextEdition } from './lib/nextEdition'
+import { sendApplicationToCrm } from './externalCrm/applications'
 import {
   assertAvailabilityGiven,
   getApplicationPoll,
@@ -169,6 +170,7 @@ export const submit = mutation({
           internal.emails.outboxSend.sendApplicationReceivedEmail,
           { applicationId: existing._id },
         )
+        await sendApplicationToCrm(ctx, existing._id)
       }
       return existing._id
     }
@@ -210,6 +212,7 @@ export const submit = mutation({
       internal.emails.outboxSend.sendApplicationReceivedEmail,
       { applicationId },
     )
+    await sendApplicationToCrm(ctx, applicationId)
 
     return applicationId
   },
@@ -298,6 +301,7 @@ export const submitGuest = mutation({
         internal.emails.outboxSend.sendApplicationReceivedEmail,
         { applicationId: existing._id },
       )
+      await sendApplicationToCrm(ctx, existing._id)
       return existing._id
     }
 
@@ -328,6 +332,7 @@ export const submitGuest = mutation({
       internal.emails.outboxSend.sendApplicationReceivedEmail,
       { applicationId },
     )
+    await sendApplicationToCrm(ctx, applicationId)
 
     return applicationId
   },
@@ -372,6 +377,8 @@ export const claimGuestApplications = mutation({
         userId,
         profileId: profile?._id,
       })
+      // The CRM learns the person's account, so it knows them by it later.
+      await sendApplicationToCrm(ctx, app._id)
 
       // Auto-join the org if not already a member
       const membership = await ctx.db
@@ -953,6 +960,7 @@ export const updateStatus = mutation({
       reviewedBy: userId,
       ...(reviewNotes !== undefined ? { reviewNotes } : {}),
     })
+    await sendApplicationToCrm(ctx, applicationId)
 
     // The decision gets a pending draft of the opportunity's email for it.
     // Deciding never sends — admins review and send from the outbox.

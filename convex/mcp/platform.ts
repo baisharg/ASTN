@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from '../_generated/server'
 import type { Doc, Id } from '../_generated/dataModel'
 import { requireOrgAdminFor } from '../lib/auth'
 import { syncOutboxOnStatusChange } from '../emails/outbox'
+import { sendApplicationToCrm } from '../externalCrm/applications'
 import {
   assertFormFieldsShape,
   fillFormPlaceholders,
@@ -920,6 +921,7 @@ export const update = internalMutation({
           opportunity,
         })
       }
+      await sendApplicationToCrm(ctx, id as Id<'opportunityApplications'>)
     }
 
     return { id, resource: args.resource, updated: Object.keys(patch) }
