@@ -14,6 +14,7 @@ import type { FormField } from '../lib/formFields'
 import { resend } from './send'
 import { coursePlaceholderValues, fillText } from '../canonicalForms'
 import { replyToFor, withOrgFooter } from './replyTo'
+import { sendApplicationToCrm } from '../externalCrm/applications'
 
 // Outbox for applicant decision emails. Changing an application's status
 // never sends anything — it enqueues a pending draft prefilled from the
@@ -605,6 +606,8 @@ export const setRecipientEmail = mutation({
     await ctx.db.patch('opportunityApplications', draft.applicationId, {
       contactEmailOverride: trimmed,
     })
+    // The CRM may not have had an address for this person before.
+    await sendApplicationToCrm(ctx, draft.applicationId)
     return null
   },
 })
