@@ -43,6 +43,29 @@ export function newBackend() {
 }
 export type Backend = ReturnType<typeof newBackend>
 
+/**
+ * Adds the rate limiter component, which the apply mutations call. Without
+ * it they fail before doing anything.
+ */
+export async function registerRateLimiter(t: Backend): Promise<void> {
+  const dir = join(
+    CONVEX_DIR,
+    '../node_modules/@convex-dev/rate-limiter/dist/component',
+  )
+  const componentModules: Record<string, () => Promise<unknown>> = {}
+  for (const file of [
+    'lib.js',
+    'internal.js',
+    'time.js',
+    '_generated/api.js',
+    '_generated/server.js',
+  ]) {
+    componentModules[`/component/${file}`] = () => import(join(dir, file))
+  }
+  const { default: componentSchema } = await import(join(dir, 'schema.js'))
+  t.registerComponent('rateLimiter', componentSchema, componentModules)
+}
+
 /** What a refusal says: the access check threw, whatever its wording. */
 export const ACCESS_ERROR =
   /Not authenticated|access required|Only owners|Not authorized|Unauthorized|not a member|You can only tag|Access denied/i
